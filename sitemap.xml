@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/more.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/overview.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/admin.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/teacher.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/student.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/attendance.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/grades.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/assignments-events.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/reports.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/daily-assistant.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/account-security.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/owner-bot.html</loc></url>
+  <url><loc>https://YOUR-DOCS-DOMAIN.example/guide/faq.html</loc></url>
+</urlset>
