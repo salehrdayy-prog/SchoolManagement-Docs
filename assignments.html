@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تکالیف و آزمون‌ها</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: tahoma, sans-serif; }
+        body { background: #0d1117; color: #c9d1d9; padding: 15px; min-height: 100vh; }
+        .container { max-width: 700px; margin: auto; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        .top-bar h2 { color: #d29922; font-size: 20px; }
+        .btn-back { padding: 8px 18px; background: #1f6feb; color: white; border: none; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 13px; }
+        .admin-box { background: #161b22; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #30363d; }
+        .admin-box h3 { color: #58a6ff; margin-bottom: 12px; font-size: 16px; }
+        input, textarea, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #c9d1d9; font-size: 14px; outline: none; font-family: inherit; }
+        input:focus, textarea:focus { border-color: #58a6ff; }
+        button.primary { padding: 12px 20px; background: #238636; color: white; border: none; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: bold; width: 100%; }
+        .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+        .form-row > div { flex: 1; min-width: 120px; }
+        .form-row label { display: block; color: #8b949e; font-size: 12px; margin-bottom: 5px; }
+        .assignment-card { background: #0d1117; padding: 15px; border-radius: 10px; border: 1px solid #30363d; margin-bottom: 10px; }
+        .assignment-title { color: #58a6ff; font-weight: bold; font-size: 15px; margin-bottom: 5px; }
+        .assignment-meta { color: #8b949e; font-size: 12px; margin-bottom: 5px; }
+        .assignment-desc { color: #c9d1d9; font-size: 13px; margin-bottom: 10px; }
+        .assignment-actions { display: flex; gap: 6px; }
+        .assignment-actions button { padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; font-family: inherit; font-size: 12px; color: white; }
+        .btn-delete { background: #da3633; }
+        .empty-state { text-align: center; color: #8b949e; padding: 20px; font-size: 13px; }
+        .loading { text-align: center; color: #58a6ff; padding: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="top-bar">
+            <h2>📚 تکالیف و آزمون‌ها</h2>
+            <button class="btn-back" onclick="window.location.href='teacher_home.html'">🔙 بازگشت</button>
+        </div>
+
+        <div class="admin-box">
+            <h3>➕ ثبت تکلیف جدید</h3>
+            <div class="form-row">
+                <div>
+                    <label>عنوان تکلیف</label>
+                    <input type="text" id="newTitle" placeholder="مثلاً: حل تمرین ریاضی">
+                </div>
+                <div>
+                    <label>نام کلاس</label>
+                    <input type="text" id="newClassName" placeholder="مثلاً: دهم ریاضی">
+                </div>
+                <div>
+                    <label>تاریخ تحویل</label>
+                    <input type="date" id="newDueDate">
+                </div>
+            </div>
+            <div style="margin-top: 10px;">
+                <label style="display:block; color:#8b949e; font-size:12px; margin-bottom:5px;">توضیحات (اختیاری)</label>
+                <textarea id="newDescription" placeholder="توضیحات تکلیف..." style="min-height: 80px;"></textarea>
+            </div>
+            <button class="primary" onclick="createAssignment()" style="margin-top: 12px;">📝 ثبت تکلیف</button>
+        </div>
+
+        <div class="admin-box">
+            <h3>📋 لیست تکالیف</h3>
+            <div id="assignmentsList"><div class="loading">در حال بارگذاری...</div></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://madrase-man.onrender.com/api';
+        const token = localStorage.getItem('authToken');
+        const currentUserStr = localStorage.getItem('currentUser');
+
+        // 🐛 دیباگر: چک کردن مقادیر
+        console.log("Token:", token);
+        console.log("User:", currentUserStr);
+
+        if (!token || !currentUserStr) {
+            alert('❌ توکن یا کاربر پیدا نشد. لطفاً دوباره لاگین کنید.');
+            window.location.href = 'index.html';
+            throw new Error('No auth');
+        }
+
+        let currentUser;
+        try { currentUser = JSON.parse(currentUserStr); }
+        catch (e) {
+            alert('❌ خطا در خواندن اطلاعات کاربر');
+            localStorage.clear();
+            window.location.href = 'index.html';
+            throw new Error('Bad user');
+        }
+
+        console.log("Role:", currentUser.role);
+
+        if (currentUser.role !== 'teacher') {
+            alert('❌ نقش شما معلم نیست: ' + currentUser.role);
+            window.location.href = 'index.html';
+            throw new Error('Not teacher');
+        }
+
+        function authHeaders() {
+            return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+        }
+
+        window.onload = function() {
+            loadAssignments();
+        };
+
+        async function loadAssignments() {
+            const container = document.getElementById('assignmentsList');
+            container.innerHTML = '<div class="loading">در حال بارگذاری...</div>';
+
+            try {
+                const res = await fetch(API_BASE + '/teacher/assignments', { headers: authHeaders() });
+                const data = await res.json();
+
+                if (!data.ok) { container.innerHTML = `<div class="empty-state">${data.error}</div>`; return; }
+                if (data.assignments.length === 0) { container.innerHTML = '<div class="empty-state">هنوز تکلیفی ثبت نشده است.</div>'; return; }
+
+                container.innerHTML = data.assignments.map(a => `
+                    <div class="assignment-card">
+                        <div class="assignment-title">📝 ${escapeHtml(a.title)}</div>
+                        <div class="assignment-meta">
+                            📚 کلاس: ${escapeHtml(a.class_name)} • 📅 تاریخ تحویل: ${escapeHtml(a.due_date)}
+                        </div>
+                        ${a.description ? `<div class="assignment-desc">${escapeHtml(a.description)}</div>` : ''}
+                        <div class="assignment-actions">
+                            <button class="btn-delete" onclick="deleteAssignment(${a.id})">🗑️ حذف</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) { container.innerHTML = `<div class="empty-state">خطای شبکه: ${err.message}</div>`; }
+        }
+
+        async function createAssignment() {
+            const title = document.getElementById('newTitle').value.trim();
+            const className = document.getElementById('newClassName').value.trim();
+            const dueDate = document.getElementById('newDueDate').value;
+            const description = document.getElementById('newDescription').value.trim();
+
+            if (!title || !className || !dueDate) {
+                alert('عنوان، کلاس و تاریخ تحویل الزامی است!');
+                return;
+            }
+
+            try {
+                const res = await fetch(API_BASE + '/teacher/assignments', {
+                    method: 'POST', headers: authHeaders(),
+                    body: JSON.stringify({ title, className, dueDate, description })
+                });
+                const data = await res.json();
+
+                if (data.ok) {
+                    document.getElementById('newTitle').value = '';
+                    document.getElementById('newClassName').value = '';
+                    document.getElementById('newDueDate').value = '';
+                    document.getElementById('newDescription').value = '';
+                    loadAssignments();
+                } else { alert('❌ ' + data.error); }
+            } catch (err) { alert('❌ خطای شبکه: ' + err.message); }
+        }
+
+        async function deleteAssignment(id) {
+            if (!confirm('حذف این تکلیف؟')) return;
+            try {
+                const res = await fetch(`${API_BASE}/teacher/assignments/${id}`, { method: 'DELETE', headers: authHeaders() });
+                const data = await res.json();
+                if (data.ok) { loadAssignments(); } else { alert('❌ ' + data.error); }
+            } catch (err) { alert('❌ خطای شبکه: ' + err.message); }
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
